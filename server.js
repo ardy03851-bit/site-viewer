@@ -16,6 +16,11 @@ process.env.CRAWL_MAX_PAGES = process.env.CRAWL_MAX_PAGES || '4';
 process.env.CRAWL_MAX_ASSETS = process.env.CRAWL_MAX_ASSETS || '90';
 process.env.CRAWL_CONCURRENCY = process.env.CRAWL_CONCURRENCY || '8';
 
+// Vercel only accepts a root entry as the project's server when that entry
+// imports express itself, so the dependency stays visible here even though
+// lib/app.js is what assembles the routes.
+require('express');
+
 const { createApp } = require('./lib/app');
 
 module.exports = createApp();
