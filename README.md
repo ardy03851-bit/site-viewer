@@ -30,14 +30,17 @@ npm start          # http://localhost:3000
 Tests:
 
 ```bash
-npm test           # 37 unit + integration tests
+npm test           # 38 unit + integration tests
 ```
+
+Deploying to Vercel works as is: `server.js` exports the Express app, which Vercel runs for every request. Previews there are rebuilt from their own URLs, so any instance can serve a site the browser asks for even if it never ran the crawl, and mirrored files live in the writable temp directory.
 
 ## How it works
 
 | File | Role |
 | --- | --- |
 | `lib/app.js` | Express app: job API, preview server, on-demand mirroring, media ranges |
+| `server.js` | Vercel entry point: exports the app for serverless hosting |
 | `lib/crawler.js` | Breadth-first crawler with a concurrency pool and hard budgets |
 | `lib/rewrite.js` | HTML/CSS URL rewriting and resource discovery |
 | `lib/urls.js` | URL normalisation, local path mapping and SSRF guards |

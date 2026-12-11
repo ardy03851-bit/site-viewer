@@ -90,13 +90,17 @@
     reloadBtn.hidden = false;
     fullBtn.hidden = false;
     var stats = job.stats || {};
+    // A preview rebuilt on another server has no crawl figures to report, so
+    // say it is ready instead of showing zeroes.
     var summary =
-      'Ready \u00b7 ' +
-      plural(stats.pagesDone || 1, 'page') +
-      ' \u00b7 ' +
-      plural(stats.files || 0, 'file') +
-      ' \u00b7 ' +
-      formatBytes(stats.bytes || 0);
+      stats.pagesDone || stats.files
+        ? 'Ready \u00b7 ' +
+          plural(stats.pagesDone || 1, 'page') +
+          ' \u00b7 ' +
+          plural(stats.files || 0, 'file') +
+          ' \u00b7 ' +
+          formatBytes(stats.bytes || 0)
+        : 'Ready';
     setStatus(summary);
     frame.src = API + job.preview;
   }
