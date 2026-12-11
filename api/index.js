@@ -20,7 +20,7 @@ process.env.CRAWL_CONCURRENCY = process.env.CRAWL_CONCURRENCY || '8';
 // function through the rewrite below.
 process.env.PREVIEW_BASE = process.env.PREVIEW_BASE || '/api/preview';
 
-const { createApp } = require('../server');
+const { createApp } = require('../lib/app');
 
 const app = createApp();
 

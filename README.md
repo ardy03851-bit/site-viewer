@@ -37,7 +37,7 @@ npm test           # 37 unit + integration tests
 
 | File | Role |
 | --- | --- |
-| `server.js` | Express app: job API, preview server, on-demand mirroring, media ranges |
+| `lib/app.js` | Express app: job API, preview server, on-demand mirroring, media ranges |
 | `lib/crawler.js` | Breadth-first crawler with a concurrency pool and hard budgets |
 | `lib/rewrite.js` | HTML/CSS URL rewriting and resource discovery |
 | `lib/urls.js` | URL normalisation, local path mapping and SSRF guards |

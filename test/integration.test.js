@@ -6,7 +6,7 @@ const http = require('node:http');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { createApp } = require('../server');
+const { createApp } = require('../lib/app');
 const { resolveUrls } = require('./helpers');
 
 const PNG = Buffer.from(
