@@ -11,7 +11,7 @@
 // browser asks for it.
 
 process.env.SITE_DATA_DIR = process.env.SITE_DATA_DIR || '/tmp/sitegrab';
-process.env.CRAWL_WAIT_MS = process.env.CRAWL_WAIT_MS || '9000';
+process.env.CRAWL_WAIT_MS = process.env.CRAWL_WAIT_MS || '1200';
 process.env.CRAWL_MAX_PAGES = process.env.CRAWL_MAX_PAGES || '4';
 process.env.CRAWL_MAX_ASSETS = process.env.CRAWL_MAX_ASSETS || '90';
 process.env.CRAWL_CONCURRENCY = process.env.CRAWL_CONCURRENCY || '8';

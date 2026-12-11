@@ -256,3 +256,45 @@ test('preview opens the page that was requested', async (t) => {
   assert.equal(page.status, 200);
   assert.match(await page.text(), /<title>About<\/title>/);
 });
+
+test('serves a preview on an instance that never crawled it', async (t) => {
+  const fixture = await startFixture();
+  const crawled = await fs.mkdtemp(path.join(os.tmpdir(), 'sitegrab-crawled-'));
+  const fresh = await fs.mkdtemp(path.join(os.tmpdir(), 'sitegrab-fresh-'));
+  const first = await startApp(crawled);
+  const second = await startApp(fresh);
+
+  t.after(async () => {
+    await new Promise((resolve) => first.server.close(resolve));
+    await new Promise((resolve) => second.server.close(resolve));
+    await new Promise((resolve) => fixture.server.close(resolve));
+    await fs.rm(crawled, { recursive: true, force: true });
+    await fs.rm(fresh, { recursive: true, force: true });
+  });
+
+  const created = await fetch(`${first.base}/api/jobs`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: fixture.origin }),
+  }).then((r) => r.json());
+  const job = await waitForJob(first.base, created.job.id);
+  assert.equal(job.status, 'ready');
+
+  // The second instance has an empty data directory and never ran a crawl, so
+  // everything it returns comes from its own on-demand mirroring.
+  const status = await fetch(`${second.base}/api/jobs/${job.id}`);
+  assert.equal(status.status, 200);
+
+  const page = await fetch(`${second.base}/preview/${job.id}/`);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /Home/);
+
+  const pageAtPath = await fetch(`${second.base}/preview/${job.id}/about.html`);
+  assert.equal(pageAtPath.status, 200);
+  assert.match(await pageAtPath.text(), /About/);
+
+  const css = await fetch(`${second.base}/preview/${job.id}/css/style.css`);
+  assert.equal(css.status, 200);
+  assert.match(await css.text(), /background/);
+});
