@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Load any website as a working copy and use it full screen.">
+<title>Site Viewer</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111318'/%3E%3Cpath d='M20 22h24M20 32h24M20 42h14' stroke='%23fff' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<header id="bar">
+  <h1>Site Viewer</h1>
+  <form id="loadForm" autocomplete="off" novalidate>
+    <label class="visually-hidden" for="urlInput">Website address</label>
+    <input
+      id="urlInput"
+      name="url"
+      type="text"
+      inputmode="url"
+      placeholder="Enter a website address"
+      autocapitalize="none"
+      autocorrect="off"
+      spellcheck="false"
+      enterkeyhint="go"
+      maxlength="2048">
+    <button id="loadBtn" type="submit">Load</button>
+  </form>
+</header>
+
+<div id="statusBar">
+  <p id="status" role="status" aria-live="polite">Enter a website address to load a working copy.</p>
+  <div id="statusActions">
+    <button id="reloadBtn" class="mini" type="button" hidden>Reload</button>
+    <button id="fullBtn" class="mini" type="button" hidden>Full screen</button>
+  </div>
+  <span id="progress" hidden><span id="progressFill"></span></span>
+</div>
+
+<main id="stage">
+  <section id="placeholder">
+    <div class="intro">
+      <h2>Any site, working copy</h2>
+      <p>Site Viewer downloads the pages, styles, scripts, images and fonts, then opens the site here exactly as it should look.</p>
+      <div class="examples">
+        <button class="chip" type="button" data-url="example.com">example.com</button>
+        <button class="chip" type="button" data-url="wikipedia.org">wikipedia.org</button>
+        <button class="chip" type="button" data-url="news.ycombinator.com">news.ycombinator.com</button>
+      </div>
+    </div>
+  </section>
+  <iframe
+    id="frame"
+    title="Website preview"
+    hidden
+    referrerpolicy="no-referrer"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals allow-downloads allow-pointer-lock allow-presentation"
+    allow="clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>
+</main>
+
+<button id="exitBtn" class="exit" type="button" hidden>Exit full screen</button>
+
+<script src="./app.js"></script>
+</body>
+</html>
