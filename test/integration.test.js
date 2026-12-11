@@ -22,6 +22,15 @@ function startFixture() {
       res.writeHead(status, { 'content-type': type });
       res.end(body);
     };
+    if (req.url.split('?')[0] === '/api/echo') {
+      const chunks = [];
+      req.on('data', (chunk) => chunks.push(chunk));
+      req.on('end', () => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ method: req.method, body: Buffer.concat(chunks).toString() }));
+      });
+      return;
+    }
     switch (req.url.split('?')[0]) {
       case '/':
         return send(
@@ -140,7 +149,10 @@ test('mirrors a website end to end', async (t) => {
   assert.match(html, new RegExp(`/preview/${job.id}/about\\.html`));
   assert.match(html, new RegExp(`/preview/${job.id}/css/style\\.css`));
   assert.match(html, new RegExp(`/preview/${job.id}/img/logo@2x\\.png`));
-  assert.ok(!html.includes(fixture.origin), 'mirrored HTML must not point at the original origin');
+  // The runtime shim names the origin it translates requests for; everything
+  // the document itself asks for has to stay inside the mirror.
+  const withoutShim = html.replace(/<script>[\s\S]*?MARKER[\s\S]*?<\/script>/, '');
+  assert.ok(!withoutShim.includes(fixture.origin), 'mirrored HTML must not point at the original origin');
 
   const cssRes = await fetch(`${app.base}/preview/${job.id}/css/style.css`);
   assert.equal(cssRes.status, 200);
@@ -297,4 +309,57 @@ test('serves a preview on an instance that never crawled it', async (t) => {
   const css = await fetch(`${second.base}/preview/${job.id}/css/style.css`);
   assert.equal(css.status, 200);
   assert.match(await css.text(), /background/);
+});
+
+test('proxies the API calls a mirrored app makes', async (t) => {
+  const fixture = await startFixture();
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sitegrab-post-'));
+  const app = await startApp(dataDir);
+
+  t.after(async () => {
+    await new Promise((resolve) => app.server.close(resolve));
+    await new Promise((resolve) => fixture.server.close(resolve));
+    await fs.rm(dataDir, { recursive: true, force: true });
+  });
+
+  const created = await fetch(`${app.base}/api/jobs`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: fixture.origin }),
+  }).then((r) => r.json());
+  const job = await waitForJob(app.base, created.job.id);
+
+  const res = await fetch(`${app.base}/preview/${job.id}/api/echo`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ q: 'ada' }),
+  });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.method, 'POST');
+  assert.match(data.body, /ada/);
+});
+
+test('mirrored pages carry the runtime request shim', async (t) => {
+  const fixture = await startFixture();
+  const dataDir = await fs.mkdtemp(path.join(os.tmpdir(), 'sitegrab-shim-'));
+  const app = await startApp(dataDir);
+
+  t.after(async () => {
+    await new Promise((resolve) => app.server.close(resolve));
+    await new Promise((resolve) => fixture.server.close(resolve));
+    await fs.rm(dataDir, { recursive: true, force: true });
+  });
+
+  const created = await fetch(`${app.base}/api/jobs`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ url: fixture.origin }),
+  }).then((r) => r.json());
+  const job = await waitForJob(app.base, created.job.id);
+
+  const html = await fetch(`${app.base}/preview/${job.id}/`).then((r) => r.text());
+  assert.match(html, /MARKER = \"\/preview\/[^\"]+\"/);
+  assert.match(html, /window\.fetch = function/);
+  assert.match(html, /XMLHttpRequest/);
 });
