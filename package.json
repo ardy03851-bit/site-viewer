@@ -1,7 +1,6 @@
 {
   "name": "site-viewer",
   "version": "1.0.0",
-  "main": "lib/app.js",
   "scripts": {
     "start": "node lib/app.js",
     "test": "node --test test/",
