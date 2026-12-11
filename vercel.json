@@ -1,9 +1,14 @@
 {
   "version": 2,
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?svPath=$1"
+    }
+  ],
   "functions": {
-    "api/[...slug].js": {
-      "maxDuration": 60,
-      "memory": 1024
+    "api/index.js": {
+      "maxDuration": 60
     }
   }
 }
