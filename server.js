@@ -8,13 +8,30 @@ const { fetchResource, decodeText, isHtmlType, isCssType, mimeOf } = require('./
 const { rewriteHtml, rewriteCss } = require('./lib/rewrite');
 const { guessContentType } = require('./lib/crawler');
 
+/** Optional crawl budget overrides, used by serverless hosts with time limits. */
+function envLimits() {
+  const limits = {};
+  for (const [env, key] of [
+    ['CRAWL_MAX_PAGES', 'maxPages'],
+    ['CRAWL_MAX_ASSETS', 'maxAssets'],
+    ['CRAWL_MAX_DEPTH', 'maxDepth'],
+    ['CRAWL_CONCURRENCY', 'concurrency'],
+  ]) {
+    const value = Number(process.env[env]);
+    if (Number.isFinite(value) && value > 0) limits[key] = value;
+  }
+  return limits;
+}
+
 function createApp(options = {}) {
-  const dataDir = options.dataDir || path.join(__dirname, 'data');
+  const dataDir = options.dataDir || process.env.SITE_DATA_DIR || path.join(__dirname, 'data');
+  const limits = options.limits || envLimits();
   const manager = new JobManager({
     dataDir,
-    limits: options.limits,
-    maxConcurrent: options.maxConcurrent || 3,
+    limits,
+    maxConcurrent: options.maxConcurrent || Number(process.env.MAX_CONCURRENT || 3),
     allowPrivate: !!options.allowPrivate,
+    waitMs: options.waitMs != null ? options.waitMs : Number(process.env.CRAWL_WAIT_MS || 0),
   });
 
   const app = express();
@@ -155,7 +172,9 @@ function createApp(options = {}) {
     res.end(buffer);
   }
 
-  app.get(['/preview/:jobId', '/preview/:jobId/*'], async (req, res, next) => {
+  const previewBase = (process.env.PREVIEW_BASE || '/preview').replace(/\/+$/, '');
+
+  app.get([`${previewBase}/:jobId`, `${previewBase}/:jobId/*`], async (req, res, next) => {
     try {
       const job = manager.get(req.params.jobId);
       if (!job) {
@@ -164,7 +183,7 @@ function createApp(options = {}) {
 
       // Redirects stay relative so the app keeps working when it is hosted
       // under a path prefix (for example a proxy).
-      if (req.path.replace(/\/$/, '') === `/preview/${job.id}` && !req.originalUrl.split('?')[0].endsWith('/')) {
+      if (req.path.replace(/\/$/, '') === `${previewBase}/${job.id}` && !req.originalUrl.split('?')[0].endsWith('/')) {
         return res.redirect(301, `${job.id}/`);
       }
 
