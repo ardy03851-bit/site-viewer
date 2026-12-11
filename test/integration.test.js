@@ -7,6 +7,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { createApp } = require('../server');
+const { resolveUrls } = require('./helpers');
 
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -134,7 +135,7 @@ test('mirrors a website end to end', async (t) => {
 
   const preview = await fetch(`${app.base}/preview/${job.id}/`);
   assert.equal(preview.status, 200);
-  const html = await preview.text();
+  const html = resolveUrls(await preview.text(), `/preview/${job.id}/`);
   assert.match(html, /<h1>Home<\/h1>/);
   assert.match(html, new RegExp(`/preview/${job.id}/about\\.html`));
   assert.match(html, new RegExp(`/preview/${job.id}/css/style\\.css`));
@@ -144,7 +145,7 @@ test('mirrors a website end to end', async (t) => {
   const cssRes = await fetch(`${app.base}/preview/${job.id}/css/style.css`);
   assert.equal(cssRes.status, 200);
   assert.match(cssRes.headers.get('content-type'), /text\/css/);
-  const css = await cssRes.text();
+  const css = resolveUrls(await cssRes.text(), `/preview/${job.id}/css/style.css`);
   assert.match(css, new RegExp(`/preview/${job.id}/img/bg\\.png`));
   assert.match(css, new RegExp(`/preview/${job.id}/css/extra\\.css`));
 
@@ -157,7 +158,7 @@ test('mirrors a website end to end', async (t) => {
   // Not linked from any crawled page: the lazy proxy should mirror it on demand.
   const lazy = await fetch(`${app.base}/preview/${job.id}/lazy/page.html`);
   assert.equal(lazy.status, 200);
-  const lazyHtml = await lazy.text();
+  const lazyHtml = resolveUrls(await lazy.text(), `/preview/${job.id}/lazy/page.html`);
   assert.match(lazyHtml, /<p>Lazy<\/p>/);
   assert.match(lazyHtml, new RegExp(`/preview/${job.id}/css/style\\.css`));
 

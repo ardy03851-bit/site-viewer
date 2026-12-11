@@ -2,7 +2,24 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { rewriteHtml, rewriteCss, rewriteSrcset, discoverCssAssets } = require('../lib/rewrite');
+const raw = require('../lib/rewrite');
+const { discoverCssAssets } = raw;
+const { resolveUrls } = require('./helpers');
+
+// Mirrored documents use paths relative to their own location; assertions below
+// check the absolute preview path the browser would request.
+const docPath = (url) => `/preview/job1${new URL(url).pathname}`;
+function rewriteHtml(html, ctx) {
+  const result = raw.rewriteHtml(html, ctx);
+  return { ...result, html: resolveUrls(result.html, docPath(ctx.docUrl)) };
+}
+function rewriteCss(css, ctx) {
+  return resolveUrls(raw.rewriteCss(css, ctx), docPath(ctx.cssUrl));
+}
+function rewriteSrcset(value, ctx) {
+  const out = raw.rewriteSrcset(value, ctx);
+  return resolveUrls(`srcset="${out}"`, docPath(ctx.baseUrl)).slice(8, -1);
+}
 
 const context = {
   docUrl: 'https://example.com/index.html',
@@ -127,4 +144,16 @@ test('discoverCssAssets finds url() and @import targets', () => {
   assert.ok(found.includes('https://example.com/css/a.css'));
   assert.ok(found.includes('https://example.com/i/b.png'));
   assert.equal(found.length, 2);
+});
+
+test('rewriteHtml writes paths relative to where the page is served', () => {
+  // A redirected page is stored under the URL that was requested, so relative
+  // links must be measured from there, not from the final remote address.
+  const { html } = raw.rewriteHtml('<a href="/deep/page">Deep</a>', {
+    docUrl: 'https://example.com/final/',
+    hrefBase: 'https://example.com/orig',
+    jobId: 'job1',
+    mainOrigin: 'https://example.com',
+  });
+  assert.match(html, /href="deep\/page"/);
 });

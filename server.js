@@ -92,6 +92,7 @@ function createApp(options = {}) {
       if (isHtmlType(type)) {
         const html = rewriteHtml(decodeText(buffer, type), {
           docUrl,
+          hrefBase: url,
           jobId: job.id,
           mainOrigin: job.origin,
         }).html;
@@ -100,6 +101,7 @@ function createApp(options = {}) {
       } else if (isCssType(type)) {
         const css = rewriteCss(decodeText(buffer, type), {
           cssUrl: docUrl,
+          hrefBase: url,
           jobId: job.id,
           currentOrigin: new URL(docUrl).origin,
           mainOrigin: job.origin,
@@ -160,11 +162,21 @@ function createApp(options = {}) {
         return res.status(404).type('html').send('<!doctype html><meta name="viewport" content="width=device-width"><p style="font:16px -apple-system,system-ui,sans-serif;padding:24px">This preview has expired. Load the site again to rebuild it.</p>');
       }
 
+      // Redirects stay relative so the app keeps working when it is hosted
+      // under a path prefix (for example a proxy).
       if (req.path.replace(/\/$/, '') === `/preview/${job.id}` && !req.originalUrl.split('?')[0].endsWith('/')) {
-        return res.redirect(301, `/preview/${job.id}/`);
+        return res.redirect(301, `${job.id}/`);
       }
 
       const rest = req.params[0] || '';
+
+      // The bare preview root shows the page the visitor asked for. Send the
+      // browser to that page's real path instead of aliasing it, so relative
+      // links inside the mirrored document keep resolving correctly.
+      if (!rest && job.startPath && job.startPath !== '/' && job.startPath !== '') {
+        return res.redirect(302, job.startPath.replace(/^\/+/, ''));
+      }
+
       const resolved = resolvePreviewRequest(rest, job.origin);
       if (!resolved) return res.status(400).type('text').send('Invalid preview path');
 

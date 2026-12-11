@@ -58,7 +58,7 @@ test('localizeUrl maps same-origin resources under the job prefix', () => {
     currentOrigin: 'https://example.com',
     mainOrigin: 'https://example.com',
   });
-  assert.equal(out, '/preview/job1/css/a.css');
+  assert.equal(out, '../css/a.css');
 });
 
 test('localizeUrl keeps relative URLs inside the mirrored tree', () => {
@@ -68,7 +68,7 @@ test('localizeUrl keeps relative URLs inside the mirrored tree', () => {
     currentOrigin: 'https://example.com',
     mainOrigin: 'https://example.com',
   });
-  assert.equal(out, '/preview/job1/dir/img/x.png');
+  assert.equal(out, '../img/x.png');
 });
 
 test('localizeUrl namespaces third-party hosts', () => {
@@ -78,7 +78,7 @@ test('localizeUrl namespaces third-party hosts', () => {
     currentOrigin: 'https://example.com',
     mainOrigin: 'https://example.com',
   });
-  assert.equal(out, '/preview/job1/__ext/cdn.example.net/lib.js?v=2');
+  assert.equal(out, '__ext/cdn.example.net/lib.js?v=2');
 });
 
 test('localizeUrl leaves data, blob, mailto and fragments alone', () => {

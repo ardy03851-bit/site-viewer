@@ -229,7 +229,8 @@
     document.body.classList.add('immersive');
     exitBtn.hidden = false;
     fullBtn.textContent = 'Exit';
-    var stage = document.getElementById('stage');
+    // Fullscreen the whole document so the exit control stays on screen.
+    var stage = document.documentElement;
     var request = stage.requestFullscreen || stage.webkitRequestFullscreen;
     if (request) {
       try {
