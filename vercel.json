@@ -1,13 +1,7 @@
 {
   "version": 2,
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "/api/index?svPath=$1"
-    }
-  ],
   "functions": {
-    "api/index.js": {
+    "server.js": {
       "maxDuration": 60
     }
   }
